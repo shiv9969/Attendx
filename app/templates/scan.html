@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  {% if subject %}<h1>{{ subject.name }}</h1><p class="muted">{{ subject.code }}</p>{% endif %}
+  {% if done %}
+    <p class="result {{ 'ok' if ok else 'fail' }}" role="status">{{ msg }}</p>
+    <a class="btn ghost block" href="{{ url_for('main.dashboard') }}">Back to dashboard</a>
+  {% else %}
+    <p>Confirm your attendance for this class.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn big block">Mark my attendance</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
