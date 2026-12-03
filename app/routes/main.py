@@ -1,6 +1,7 @@
 """Dashboards, people and subject management, QR attendance sessions and reports."""
 import csv
 import io
+import re
 
 from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect,
                    render_template, request, url_for)
