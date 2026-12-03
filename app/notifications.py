@@ -19,8 +19,8 @@ def email_enabled():
 
 def sms_enabled():
     cfg = current_app.config
-    return bool(cfg.get("TWILIO_ACCOUNT_SID") and cfg.get("TWILIO_AUTH_TOKEN")
-                and cfg.get("TWILIO_FROM_NUMBER"))
+    return bool(cfg.get("SMS_ENABLED", False) and cfg.get("TWILIO_ACCOUNT_SID")
+                and cfg.get("TWILIO_AUTH_TOKEN") and cfg.get("TWILIO_FROM_NUMBER"))
 
 
 def send_email(to, subject, body):
