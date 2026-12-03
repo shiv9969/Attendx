@@ -1,0 +1,62 @@
+# AttendX
+
+Multi-college attendance platform built with Flask. Runs in any modern browser on phones, tablets and laptops.
+
+Roles: platform admin, college admin, teacher, student. Teachers start QR attendance sessions. Students scan the code and confirm. Duplicate marks are blocked by a database constraint. Reports export to CSV.
+
+## Quick start (Windows, macOS, Linux, Termux)
+
+    python -m venv .venv
+    source .venv/bin/activate          # Windows: .venv\Scripts\activate
+    pip install -r requirements.txt
+    cp info_local.py.example info_local.py   # Windows: copy
+    python wsgi.py
+
+Open http://127.0.0.1:5000 and log in as the admin from ADMIN_EMAIL and ADMIN_PASSWORD in info.py. Change the password in info_local.py first.
+
+Termux: pkg install python, then run the same commands. Use it for testing only.
+
+## Using AttendX from phones
+
+1. Put the computer and phones on the same Wi-Fi.
+2. Find the computer's address (for example 192.168.1.20).
+3. Set PUBLIC_BASE_URL = "http://192.168.1.20:5000" in info_local.py, then restart.
+4. Phones open http://192.168.1.20:5000. QR codes then point to an address phones can reach.
+
+## Workflow
+
+1. A college registers at /register-college. The admin approves it on the dashboard.
+2. The college admin adds teachers and students to the roster. Each person has an email and a registration number.
+3. People activate their account at /activate with those two values and choose a password.
+4. The college admin creates subjects, assigns teachers and enrolls students.
+5. The teacher starts a session on a subject and shows the QR code. Students scan it, confirm, and see the result.
+6. Teachers and college admins download attendance as CSV.
+
+## Production
+
+    export SECRET_KEY=...
+    export COOKIE_SECURE=true
+    export DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/attendx
+    pip install psycopg2-binary
+    gunicorn -w 2 -b 0.0.0.0:8000 wsgi:app
+
+Use Nginx with HTTPS in front of Gunicorn.
+
+## Docker
+
+    docker build -t attendx .
+    docker run -p 8000:8000 -v attendx-data:/app/instance attendx
+
+## Tests
+
+    python -m pytest -q
+
+## Health check
+
+GET /health returns 200 when the database responds and 503 otherwise.
+
+## Security notes
+
+- Change SECRET_KEY and ADMIN_PASSWORD before deploying.
+- Never commit info_local.py. It is listed in .gitignore.
+- Scan tokens are random, expire, and are checked on the server. Attendance is recorded with a POST, never a GET.
