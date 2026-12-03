@@ -1,4 +1,5 @@
 """Login with throttling, college registration, roster activation and logout."""
+import re
 import threading
 import time
 from urllib.parse import urlparse
@@ -9,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import College, User
+from ..notifications import notify_user, send_email
 from ..validation import get_code, get_email, get_password, get_reg, get_text
 
 bp = Blueprint("auth", __name__)
@@ -121,6 +123,9 @@ def register_college():
                 db.session.rollback()
                 flash("That college code or email is already registered.", "error")
             else:
+                send_email(email, "AttendX college registration received",
+                           f"Hello {admin_name},\n\nYour college registration for {name} has been received. "
+                           "A platform administrator will review it. You will be notified when its status changes.")
                 flash("Request submitted. A platform administrator will review it.", "success")
                 return redirect(url_for("auth.login"))
     return render_template("auth_form.html", title="Register your college", button="Submit request", fields=[
@@ -146,6 +151,7 @@ def activate():
         else:
             user.set_password(password)
             db.session.commit()
+            notify_user(user, "AttendX account activated", "Your AttendX account is now active. You can log in.")
             flash("Account activated. You can log in now.", "success")
             return redirect(url_for("auth.login"))
     return render_template("auth_form.html", title="Activate your account", button="Activate", fields=[
