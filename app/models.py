@@ -28,6 +28,7 @@ class User(UserMixin, db.Model):
     name = db.Column(db.String(120), nullable=False)
     role = db.Column(db.String(20), nullable=False, index=True)
     reg_no = db.Column(db.String(40))
+    phone = db.Column(db.String(20))  # optional E.164 number for SMS notifications
     password_hash = db.Column(db.String(255))  # NULL until the roster entry is activated
     college_id = db.Column(db.Integer, db.ForeignKey("college.id", ondelete="CASCADE"), index=True)
     college = db.relationship("College")
