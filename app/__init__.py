@@ -2,6 +2,7 @@
 from datetime import timedelta
 
 from flask import Flask
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -60,6 +61,14 @@ def create_app(overrides=None):
         except SQLAlchemyError:
             db.session.rollback()
             app.logger.error("create_all failed (DB unavailable or another worker is migrating)", exc_info=True)
+        try:
+            # Lightweight forward migration for databases created before SMS phone support.
+            if "phone" not in {c["name"] for c in inspect(db.engine).get_columns("user")}:
+                db.session.execute(text("ALTER TABLE user ADD COLUMN phone VARCHAR(20)"))
+                db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            app.logger.exception("User phone column migration failed")
         try:
             seed_admin(app.config["ADMIN_EMAIL"], app.config["ADMIN_PASSWORD"])
         except SQLAlchemyError:
