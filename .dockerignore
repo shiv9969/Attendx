@@ -1,0 +1,6 @@
+info_local.py
+*.db
+instance/
+.venv/
+__pycache__/
+.git/
