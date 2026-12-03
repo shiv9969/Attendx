@@ -46,7 +46,7 @@ Email uses SMTP and SMS uses Twilio. Configure these values in `info.py`:
 
 For Gmail, use `smtp.gmail.com`, port `587`, TLS enabled, and a Google App Password (not your regular Gmail password). Never commit real credentials to a public repository. SMS recipients are entered in international E.164 format (for example `+919876543210`) when a college admin adds a roster member. Twilio must be active and permitted to send to the destination country.
 
-When configured, AttendX sends email/SMS account notifications, college status updates and attendance confirmations. Password-reset links are sent by email and expire after one hour. If a provider is not configured, its delivery is skipped and logged; the rest of the application continues working.
+When configured, AttendX sends email/SMS account notifications, college status updates and attendance confirmations. Roster activation uses a six-digit OTP delivered by email and/or SMS; it expires after 10 minutes and allows at most five attempts. Password-reset links are delivered by email, expire after one hour, and become invalid after a successful password change. If a provider is not configured, its delivery is skipped and logged; local development can still activate accounts without OTP.
 
 ## Production
 
