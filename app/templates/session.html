@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ s.subject.name }} · live</h1>
+<p class="muted">
+  <span id="state" class="pill {{ 'open' if s.is_open() else 'closed' }}">{{ 'open' if s.is_open() else 'closed' }}</span>
+  Expires {{ s.expires_at.strftime('%H:%M:%S') }} UTC
+</p>
+<div class="grid two">
+  <section class="card">
+    <div class="qr">{{ svg|safe }}</div>
+    <p class="muted small">Students scan this with their phone camera. Each session gets a new code.</p>
+    {% if 'localhost' in url or '127.0.0.1' in url %}
+      <p class="warn small">This link only works on this computer. Set PUBLIC_BASE_URL in info_local.py to your computer's network address so phones can reach it.</p>
+    {% endif %}
+    <p class="small"><code>{{ url }}</code></p>
+    {% if s.is_open() %}
+    <form method="post" action="{{ url_for('main.stop_session', sid=s.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn danger block">Stop session</button>
+    </form>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Marked (<span id="count">{{ s.records|length }}</span>)</h2>
+    <div class="table-wrap"><table id="live" data-url="{{ url_for('main.session_status', sid=s.id) }}">
+      <thead><tr><th>Name</th><th>Reg no</th><th>Time (UTC)</th></tr></thead>
+      <tbody>
+      {% for r in s.records %}
+        <tr><td>{{ r.student.name }}</td><td>{{ r.student.reg_no or '—' }}</td><td>{{ r.marked_at.strftime('%H:%M:%S') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}
