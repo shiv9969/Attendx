@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
@@ -157,6 +158,49 @@ def activate():
     return render_template("auth_form.html", title="Activate your account", button="Activate", fields=[
         ("email", "Email on roster", "email"), ("reg_no", "Registration or staff number", "text"),
         ("password", "Choose a password (8+ characters)", "password")])
+
+
+@bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        email = get_email(request.form) or ""
+        user = User.query.filter_by(email=email).first() if email else None
+        # Always show the same response so account existence is not disclosed.
+        if user and user.password_hash:
+            serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
+            token = serializer.dumps(user.email, salt="attendx-password-reset")
+            link = url_for("auth.reset_password", token=token, _external=True)
+            send_email(user.email, "Reset your AttendX password",
+                       f"Use this one-time link within 1 hour to reset your password:\n\n{link}\n\n"
+                       "If you did not request this, ignore this email.")
+        flash("If an active account exists for that email, a password-reset link has been sent.", "success")
+    return render_template("auth_form.html", title="Forgot password", button="Send reset link",
+                           fields=[("email", "Account email", "email")])
+
+
+@bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
+    try:
+        email = serializer.loads(token, salt="attendx-password-reset", max_age=3600)
+    except (BadSignature, SignatureExpired):
+        flash("This password-reset link is invalid or has expired.", "error")
+        return redirect(url_for("auth.forgot_password"))
+    user = User.query.filter_by(email=email).first()
+    if user is None or not user.password_hash:
+        flash("This password-reset link is no longer valid.", "error")
+        return redirect(url_for("auth.forgot_password"))
+    if request.method == "POST":
+        password = get_password(request.form)
+        if password is None:
+            flash("Password must be 8 to 128 characters.", "error")
+        else:
+            user.set_password(password)
+            db.session.commit()
+            flash("Your password has been reset. You can log in now.", "success")
+            return redirect(url_for("auth.login"))
+    return render_template("auth_form.html", title="Choose a new password", button="Update password",
+                           fields=[("password", "New password (8+ characters)", "password")])
 
 
 @bp.post("/logout")
