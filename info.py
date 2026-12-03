@@ -1,20 +1,22 @@
 """
-AttendX central configuration. Private values go in info_local.py (never commit it).
-Load order: info.py -> info_local.py -> environment variables (optional, for hosting).
+AttendX single-source configuration.
+
+Edit this file for local and production settings. Keep strong, private values
+out of public repositories and never commit real credentials to a public repo.
 """
-SECRET_KEY = "dev-only-change-me"     # required: long random value in production
+SECRET_KEY = "dev-only-change-me"     # replace with a long random value before deployment
 COOKIE_SECURE = False                 # True when served over HTTPS
 FLASK_DEBUG = False
-TRUST_PROXY = False                   # True behind Nginx: reads X-Forwarded-For/Proto/Host
-SESSION_HOURS = 12                    # how long a login lasts
+TRUST_PROXY = False                   # True behind trusted Nginx
+SESSION_HOURS = 12
 
 DATABASE_URL = "sqlite:///attendx.db"
 
 ADMIN_EMAIL = "admin@attendx.local"
-ADMIN_PASSWORD = "ChangeMe123!"
+ADMIN_PASSWORD = "ChangeMe123!"       # replace before deployment
 
-QR_SESSION_EXPIRY_SECONDS = 300       # how long a QR code stays valid
-PUBLIC_BASE_URL = ""                  # e.g. http://192.168.1.20:5000 so phones can reach the QR link
+QR_SESSION_EXPIRY_SECONDS = 300
+PUBLIC_BASE_URL = ""                  # e.g. https://attendx.example.com
 
-LOGIN_MAX_ATTEMPTS = 5                # failed logins per IP+email...
-LOGIN_WINDOW_SECONDS = 900            # ...within this many seconds
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_WINDOW_SECONDS = 900
