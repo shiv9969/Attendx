@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .extensions import db
 from .models import AttendanceRecord, AttendanceSession, Enrollment, utcnow
+from .notifications import notify_user
 
 TOKEN_LEN = 64
 
@@ -61,6 +62,8 @@ def mark_attendance(token, student):
     except IntegrityError:  # the unique constraint is the final guard against double marking
         db.session.rollback()
         return False, "Attendance already recorded for this session."
+    notify_user(student, "AttendX attendance recorded",
+                f"Your attendance for {subject.name} has been recorded successfully.")
     return True, f"Attendance recorded for {subject.name}."
 
 
