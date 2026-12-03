@@ -227,7 +227,8 @@ def forgot_password():
         # Always show the same response so account existence is not disclosed.
         if user and user.password_hash:
             serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
-            token = serializer.dumps(user.email, salt="attendx-password-reset")
+            token = serializer.dumps({"email": user.email, "password_hash": user.password_hash},
+                                     salt="attendx-password-reset")
             link = url_for("auth.reset_password", token=token, _external=True)
             send_email(user.email, "Reset your AttendX password",
                        f"Use this one-time link within 1 hour to reset your password:\n\n{link}\n\n"
@@ -241,13 +242,13 @@ def forgot_password():
 def reset_password(token):
     serializer = URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
     try:
-        email = serializer.loads(token, salt="attendx-password-reset", max_age=3600)
+        payload = serializer.loads(token, salt="attendx-password-reset", max_age=3600)
     except (BadSignature, SignatureExpired):
         flash("This password-reset link is invalid or has expired.", "error")
         return redirect(url_for("auth.forgot_password"))
-    user = User.query.filter_by(email=email).first()
-    if user is None or not user.password_hash:
-        flash("This password-reset link is no longer valid.", "error")
+    user = User.query.filter_by(email=payload.get("email")).first() if isinstance(payload, dict) else None
+    if user is None or not user.password_hash or user.password_hash != payload.get("password_hash"):
+        flash("This password-reset link is no longer valid or has already been used.", "error")
         return redirect(url_for("auth.forgot_password"))
     if request.method == "POST":
         password = get_password(request.form)
