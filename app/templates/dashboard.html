@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block content %}
+{% if current_user.role == 'admin' %}
+  <h1>Platform overview</h1>
+  <div class="stats">
+    <div class="stat"><span>{{ colleges|length }}</span>Colleges</div>
+    <div class="stat"><span>{{ colleges|selectattr('status', 'equalto', 'pending')|list|length }}</span>Pending</div>
+  </div>
+  <section class="card">
+    <h2>Colleges</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Code</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for c in colleges %}
+        <tr>
+          <td>{{ c.name }}</td><td>{{ c.code }}</td>
+          <td><span class="pill {{ c.status }}">{{ c.status }}</span></td>
+          <td>
+            <form class="inline" method="post" action="{{ url_for('main.college_status', cid=c.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if c.status != 'active' %}<button class="btn small" name="action" value="approve">Approve</button>{% endif %}
+              {% if c.status == 'pending' %}<button class="btn small ghost" name="action" value="reject">Reject</button>{% endif %}
+              {% if c.status == 'active' %}<button class="btn small danger" name="action" value="suspend">Suspend</button>{% endif %}
+            </form>
+          </td>
+        </tr>
+      {% else %}<tr><td colspan="4" class="muted">No colleges registered yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+{% elif current_user.role == 'college_admin' %}
+  {% set teachers = people|selectattr('role', 'equalto', 'teacher')|list %}
+  {% set students = people|selectattr('role', 'equalto', 'student')|list %}
+  <h1>College dashboard</h1>
+  <div class="stats">
+    <div class="stat"><span>{{ students|length }}</span>Students</div>
+    <div class="stat"><span>{{ teachers|length }}</span>Teachers</div>
+    <div class="stat"><span>{{ subjects|length }}</span>Subjects</div>
+  </div>
+  <div class="grid two">
+    <section class="card">
+      <h2>Add to roster</h2>
+      <form method="post" action="{{ url_for('main.add_person') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Role<select name="role"><option value="student">Student</option><option value="teacher">Teacher</option></select></label>
+        <label>Full name<input name="name" required></label>
+        <label>Email<input type="email" name="email" required></label>
+        <label>Registration or staff number<input name="reg_no" required></label>
+        <button class="btn block">Add to roster</button>
+      </form>
+      <p class="muted small">They activate their account at /activate with this email and number.</p>
+    </section>
+    <section class="card">
+      <h2>New subject</h2>
+      <form method="post" action="{{ url_for('main.create_subject') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Subject name<input name="name" required></label>
+        <label>Subject code<input name="code" required></label>
+        <label>Teacher<select name="teacher_id"><option value="">Unassigned</option>
+          {% for t in teachers %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+        <button class="btn block">Create subject</button>
+      </form>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Subjects</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Code</th><th>Name</th><th>Teacher</th><th></th></tr></thead>
+      <tbody>
+      {% for s in subjects %}
+        <tr><td>{{ s.code }}</td><td>{{ s.name }}</td><td>{{ s.teacher.name if s.teacher else '—' }}</td>
+        <td><a href="{{ url_for('main.subject_view', sid=s.id) }}">Open</a></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No subjects yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>Roster</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Role</th><th>Reg no</th><th>Account</th></tr></thead>
+      <tbody>
+      {% for p in people %}
+        <tr><td>{{ p.name }}</td><td>{{ p.role }}</td><td>{{ p.reg_no or '—' }}</td>
+        <td><span class="pill {{ 'active' if p.password_hash else 'pending' }}">{{ 'active' if p.password_hash else 'not activated' }}</span></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Nobody on the roster yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+{% elif current_user.role == 'teacher' %}
+  <h1>My subjects</h1>
+  <div class="grid three">
+    {% for s in subjects %}
+    <a class="card subject-card" href="{{ url_for('main.subject_view', sid=s.id) }}">
+      <span class="muted small">{{ s.code }}</span>
+      <h2>{{ s.name }}</h2>
+      <span class="muted small">Open to start attendance</span>
+    </a>
+    {% else %}<p class="muted">No subjects assigned yet. Ask your college administrator.</p>{% endfor %}
+  </div>
+
+{% else %}
+  <h1>My attendance</h1>
+  <div class="grid two">
+    {% for r in rows %}
+    <section class="card">
+      <span class="muted small">{{ r.subject.code }}</span>
+      <h2>{{ r.subject.name }}</h2>
+      <p>{{ r.present }} of {{ r.total }} classes attended · <strong>{{ r.percent }}%</strong></p>
+      <div class="bar"><i style="width: {{ r.percent }}%"></i></div>
+    </section>
+    {% else %}<p class="muted">You are not enrolled in any subjects yet.</p>{% endfor %}
+  </div>
+  <p class="muted">To mark attendance, scan the QR code your teacher shows.</p>
+{% endif %}
+{% endblock %}
