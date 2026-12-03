@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ title }}</h1>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for name, label, kind in fields %}
+    <label>{{ label }}<input name="{{ name }}" type="{{ kind }}" required></label>
+    {% endfor %}
+    <button class="btn block">{{ button }}</button>
+  </form>
+  <p class="muted small"><a href="{{ url_for('auth.login') }}">Log in</a> · <a href="{{ url_for('auth.register_college') }}">Register college</a> · <a href="{{ url_for('auth.activate') }}">Activate account</a></p>
+</section>
+{% endblock %}
