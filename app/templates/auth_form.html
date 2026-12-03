@@ -9,6 +9,6 @@
     {% endfor %}
     <button class="btn block">{{ button }}</button>
   </form>
-  <p class="muted small"><a href="{{ url_for('auth.login') }}">Log in</a> · <a href="{{ url_for('auth.register_college') }}">Register college</a> · <a href="{{ url_for('auth.activate') }}">Activate account</a></p>
+  <p class="muted small"><a href="{{ url_for('auth.login') }}">Log in</a> · <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a> · <a href="{{ url_for('auth.register_college') }}">Register college</a> · <a href="{{ url_for('auth.activate') }}">Activate account</a></p>
 </section>
 {% endblock %}
