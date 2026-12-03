@@ -1,4 +1,3 @@
-info_local.py
 *.db
 instance/
 .venv/
