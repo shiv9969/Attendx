@@ -18,5 +18,19 @@ ADMIN_PASSWORD = "shiv" # replace before deployment
 QR_SESSION_EXPIRY_SECONDS = 300
 PUBLIC_BASE_URL = ""                  # e.g. https://attendx.example.com
 
+# Email (SMTP). Gmail: smtp.gmail.com, port 587, TLS=True, SSL=False.
+MAIL_SERVER = ""
+MAIL_PORT = 587
+MAIL_USERNAME = ""
+MAIL_PASSWORD = ""                     # Gmail App Password, not your normal password
+MAIL_DEFAULT_SENDER = ""
+MAIL_USE_TLS = True
+MAIL_USE_SSL = False
+
+# SMS (Twilio). Use an E.164 sender number, e.g. +1... or your approved sender.
+TWILIO_ACCOUNT_SID = ""
+TWILIO_AUTH_TOKEN = ""
+TWILIO_FROM_NUMBER = ""
+
 LOGIN_MAX_ATTEMPTS = 5
 LOGIN_WINDOW_SECONDS = 900
