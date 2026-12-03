@@ -16,7 +16,7 @@ ADMIN_EMAIL = "shivamnavinmishra5678@gmail.com"
 ADMIN_PASSWORD = "shiv" # replace before deployment
 
 QR_SESSION_EXPIRY_SECONDS = 300
-PUBLIC_BASE_URL = ""                  # e.g. https://attendx.example.com
+PUBLIC_BASE_URL = "https://molecular-jemima-bob-bots-3abbcf9f.koyeb.app/"                  # e.g. https://attendx.example.com
 
 # Email (SMTP). Gmail: smtp.gmail.com, port 587, TLS=True, SSL=False.
 MAIL_SERVER = "smtp.gmail.com"
