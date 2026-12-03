@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import AttendanceSession, College, Enrollment, Subject, User
+from ..notifications import notify_user
 from ..services import (attendance_counts, can_manage, find_session_by_token, mark_attendance,
                         qr_svg, scan_url, start_session, subject_report)
 from ..validation import get_choice, get_code, get_email, get_id, get_reg, get_text
@@ -90,6 +91,10 @@ def college_status(cid):
         abort(400)
     college.status = {"approve": "active", "reject": "rejected", "suspend": "suspended"}[action]
     db.session.commit()
+    college_admin = User.query.filter_by(college_id=college.id, role="college_admin").first()
+    if college_admin:
+        notify_user(college_admin, "AttendX college status update",
+                    f"Your college {college.name} has been {college.status}.")
     flash(f"{college.name} is now {college.status}.", "success")
     return redirect(url_for("main.dashboard"))
 
@@ -103,7 +108,10 @@ def add_person():
     name = get_text(f, "name", 120)
     email = get_email(f)
     reg_no = get_reg(f)
-    if not (role and name and email and reg_no):
+    phone = (f.get("phone") or "").strip() or None
+    if phone and not re.fullmatch(r"\+[1-9]\d{7,14}", phone):
+        phone = "__invalid__"
+    if not (role and name and email and reg_no) or phone == "__invalid__":
         flash("Check the role, name, email and registration number. Use letters, numbers, / _ or - in the number.", "error")
     elif User.query.filter_by(email=email).first():
         flash("That email is already registered.", "error")
@@ -112,9 +120,13 @@ def add_person():
         flash("That registration number is already on the roster.", "error")
     else:
         try:
-            db.session.add(User(email=email, name=name, reg_no=reg_no, role=role,
-                                college_id=current_user.college_id))
+            person = User(email=email, name=name, reg_no=reg_no, role=role,
+                          phone=phone, college_id=current_user.college_id)
+            db.session.add(person)
             db.session.commit()
+            notify_user(person, "AttendX account created",
+                        f"Hello {name}, your {role} account has been added to the college roster. "
+                        "Activate it at the AttendX /activate page using your email and registration number.")
             flash(f"{name} added. They can activate their account now.", "success")
         except IntegrityError:
             db.session.rollback()
