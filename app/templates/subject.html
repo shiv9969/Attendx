@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ subject.name }} <span class="muted">{{ subject.code }}</span></h1>
+<p class="muted">Teacher: {{ subject.teacher.name if subject.teacher else 'Unassigned' }}</p>
+<div class="actions-row">
+  <form method="post" action="{{ url_for('main.begin_session', sid=subject.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn big">Start attendance session</button>
+  </form>
+  <a class="btn ghost" href="{{ url_for('main.report_csv', sid=subject.id) }}">Download CSV</a>
+</div>
+<div class="grid two">
+  <section class="card">
+    <h2>Enroll a student</h2>
+    <form method="post" action="{{ url_for('main.enroll', sid=subject.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Student email<input type="email" name="email" required></label>
+      <button class="btn block">Enroll</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Recent sessions</h2>
+    <ul class="list">
+    {% for s in sessions %}
+      <li><a href="{{ url_for('main.session_view', sid=s.id) }}">{{ s.started_at.strftime('%d %b %H:%M') }} UTC</a>
+        <span class="pill {{ 'open' if s.is_open() else 'closed' }}">{{ 'open' if s.is_open() else 'closed' }}</span>
+        <span class="muted small">{{ s.records|length }} present</span></li>
+    {% else %}<li class="muted">No sessions yet.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="card">
+  <h2>Attendance report</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Reg no</th><th>Name</th><th>Present</th><th>Total</th><th>Attendance</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.student.reg_no or '—' }}</td><td>{{ r.student.name }}</td><td>{{ r.present }}</td><td>{{ r.total }}</td>
+        <td><div class="bar"><i style="width: {{ r.percent }}%"></i></div> {{ r.percent }}%</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No students enrolled yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}
