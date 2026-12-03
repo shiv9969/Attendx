@@ -1,17 +1,20 @@
 """Login with throttling, college registration, roster activation and logout."""
 import re
+import secrets
+from datetime import timedelta
 import threading
 import time
 from urllib.parse import urlparse
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
+from werkzeug.security import check_password_hash, generate_password_hash
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import College, User
-from ..notifications import notify_user, send_email
+from ..models import ActivationOTP, College, User, utcnow
+from ..notifications import email_enabled, notify_user, send_email, send_sms, sms_enabled
 from ..validation import get_code, get_email, get_password, get_reg, get_text
 
 bp = Blueprint("auth", __name__)
@@ -137,8 +140,40 @@ def register_college():
 
 @bp.route("/activate", methods=["GET", "POST"])
 def activate():
-    """Roster verification: a teacher or student activates the account a college admin created."""
+    """Verify roster details, then require a short-lived email/SMS code when configured."""
     if request.method == "POST":
+        # Second step: validate the one-time code.
+        otp_value = (request.form.get("otp") or "").strip()
+        if otp_value:
+            user_id = session.get("activation_user_id")
+            user = db.session.get(User, user_id) if user_id else None
+            challenge = ActivationOTP.query.filter_by(user_id=user_id).first() if user else None
+            if not user or not challenge:
+                session.pop("activation_user_id", None)
+                flash("Start account activation again to request a new code.", "error")
+            elif challenge.expires_at <= utcnow() or challenge.attempts >= 5:
+                db.session.delete(challenge)
+                db.session.commit()
+                session.pop("activation_user_id", None)
+                flash("The verification code expired. Start activation again.", "error")
+            elif not check_password_hash(challenge.code_hash, otp_value):
+                challenge.attempts += 1
+                db.session.commit()
+                flash("Incorrect verification code.", "error")
+                return render_template("auth_form.html", title="Verify your account", button="Verify",
+                                       fields=[("otp", "6-digit verification code", "text")])
+            else:
+                user.password_hash = challenge.password_hash
+                db.session.delete(challenge)
+                db.session.commit()
+                session.pop("activation_user_id", None)
+                notify_user(user, "AttendX account activated",
+                            "Your AttendX account is now active. You can log in.")
+                flash("Account activated. You can log in now.", "success")
+                return redirect(url_for("auth.login"))
+            return redirect(url_for("auth.activate"))
+
+        # First step: match the college roster and validate the chosen password.
         f = request.form
         email = get_email(f)
         reg_no = get_reg(f)
@@ -149,13 +184,37 @@ def activate():
             flash("These details do not match your college roster, or the account is already active.", "error")
         elif password is None:
             flash("Password must be 8 to 128 characters.", "error")
+        elif email_enabled() or (sms_enabled() and user.phone):
+            code = f"{secrets.randbelow(1_000_000):06d}"
+            ActivationOTP.query.filter_by(user_id=user.id).delete()
+            challenge = ActivationOTP(
+                user_id=user.id,
+                code_hash=generate_password_hash(code),
+                password_hash=generate_password_hash(password),
+                expires_at=utcnow() + timedelta(minutes=10),
+                attempts=0,
+            )
+            db.session.add(challenge)
+            db.session.commit()
+            body = f"Your AttendX verification code is {code}. It expires in 10 minutes."
+            delivered = send_email(user.email, "Your AttendX verification code", body) if email_enabled() else False
+            if sms_enabled() and user.phone:
+                delivered = send_sms(user.phone, body) or delivered
+            if delivered:
+                session["activation_user_id"] = user.id
+                flash("A verification code has been sent. It is valid for 10 minutes.", "success")
+                return render_template("auth_form.html", title="Verify your account", button="Verify",
+                                       fields=[("otp", "6-digit verification code", "text")])
+            db.session.delete(challenge)
+            db.session.commit()
+            flash("We could not deliver the verification code. Check the email/SMS settings and try again.", "error")
         else:
+            # Keep local development usable before a messaging provider is configured.
             user.set_password(password)
             db.session.commit()
-            notify_user(user, "AttendX account activated", "Your AttendX account is now active. You can log in.")
-            flash("Account activated. You can log in now.", "success")
+            flash("Account activated. Configure SMTP or Twilio to require OTP verification.", "success")
             return redirect(url_for("auth.login"))
-    return render_template("auth_form.html", title="Activate your account", button="Activate", fields=[
+    return render_template("auth_form.html", title="Activate your account", button="Continue", fields=[
         ("email", "Email on roster", "email"), ("reg_no", "Registration or staff number", "text"),
         ("password", "Choose a password (8+ characters)", "password")])
 
