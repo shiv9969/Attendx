@@ -4,16 +4,16 @@ AttendX single-source configuration.
 Edit this file for local and production settings. Keep strong, private values
 out of public repositories and never commit real credentials to a public repo.
 """
-SECRET_KEY = "dev-only-change-me"     # replace with a long random value before deployment
+SECRET_KEY = "shiv"     # replace with a long random value before deployment
 COOKIE_SECURE = False                 # True when served over HTTPS
 FLASK_DEBUG = False
 TRUST_PROXY = False                   # True behind trusted Nginx
-SESSION_HOURS = 12
+SESSION_HOURS = 720
 
-DATABASE_URL = "sqlite:///attendx.db"
+DATABASE_URL = "postgresql://neondb_owner:npg_zpfEPnlk5N2y@ep-nameless-sunset-azpqdzr2-pooler.c-3.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
-ADMIN_EMAIL = "admin@attendx.local"
-ADMIN_PASSWORD = "ChangeMe123!"       # replace before deployment
+ADMIN_EMAIL = "shivamnavinmishra5678@gmail.com"
+ADMIN_PASSWORD = "shiv" # replace before deployment
 
 QR_SESSION_EXPIRY_SECONDS = 300
 PUBLIC_BASE_URL = ""                  # e.g. https://attendx.example.com
