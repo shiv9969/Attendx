@@ -4,23 +4,28 @@ Multi-college attendance platform built with Flask. Runs in any modern browser o
 
 Roles: platform admin, college admin, teacher, student. Teachers start QR attendance sessions. Students scan the code and confirm. Duplicate marks are blocked by a database constraint. Reports export to CSV.
 
+## Configuration
+
+**All application settings are managed in the root `info.py` file.** Edit that file before running locally or deploying. AttendX does not require `info_local.py`, a `.env` file, or environment-variable configuration.
+
+Set at least a strong, unique `SECRET_KEY` and secure `ADMIN_PASSWORD` in `info.py` before exposing the app publicly. Keep private configuration out of public repositories.
+
 ## Quick start (Windows, macOS, Linux, Termux)
 
     python -m venv .venv
     source .venv/bin/activate          # Windows: .venv\Scripts\activate
     pip install -r requirements.txt
-    cp info_local.py.example info_local.py   # Windows: copy
     python wsgi.py
 
-Open http://127.0.0.1:5000 and log in as the admin from ADMIN_EMAIL and ADMIN_PASSWORD in info.py. Change the password in info_local.py first.
+Open http://127.0.0.1:5000 and log in using `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `info.py`.
 
-Termux: pkg install python, then run the same commands. Use it for testing only.
+Termux: `pkg install python`, then run the same commands. Use it for testing only.
 
 ## Using AttendX from phones
 
 1. Put the computer and phones on the same Wi-Fi.
 2. Find the computer's address (for example 192.168.1.20).
-3. Set PUBLIC_BASE_URL = "http://192.168.1.20:5000" in info_local.py, then restart.
+3. Set `PUBLIC_BASE_URL = "http://192.168.1.20:5000"` in `info.py`, then restart.
 4. Phones open http://192.168.1.20:5000. QR codes then point to an address phones can reach.
 
 ## Workflow
@@ -34,10 +39,20 @@ Termux: pkg install python, then run the same commands. Use it for testing only.
 
 ## Production
 
-    export SECRET_KEY=...
-    export COOKIE_SECURE=true
-    export DATABASE_URL=postgresql+psycopg2://user:pass@host:5432/attendx
+Update these settings directly in `info.py`:
+- Set a long, random `SECRET_KEY`.
+- Set a strong `ADMIN_PASSWORD`.
+- Set `COOKIE_SECURE = True` when served over HTTPS.
+- Set `TRUST_PROXY = True` when running behind a trusted Nginx reverse proxy.
+- Set `DATABASE_URL` to your production database URL.
+- Set `PUBLIC_BASE_URL` to the public HTTPS address.
+
+Install the PostgreSQL driver if using PostgreSQL:
+
     pip install psycopg2-binary
+
+Run with Gunicorn:
+
     gunicorn -w 2 -b 0.0.0.0:8000 wsgi:app
 
 Use Nginx with HTTPS in front of Gunicorn.
@@ -57,6 +72,6 @@ GET /health returns 200 when the database responds and 503 otherwise.
 
 ## Security notes
 
-- Change SECRET_KEY and ADMIN_PASSWORD before deploying.
-- Never commit info_local.py. It is listed in .gitignore.
+- Use strong, unique production values for `SECRET_KEY` and `ADMIN_PASSWORD` in `info.py`.
+- Do not publish private configuration values in a public repository.
 - Scan tokens are random, expire, and are checked on the server. Attendance is recorded with a POST, never a GET.
