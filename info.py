@@ -27,6 +27,8 @@ MAIL_DEFAULT_SENDER = ""
 MAIL_USE_TLS = True
 MAIL_USE_SSL = False
 
+# SMS is intentionally disabled for now. Set True only after configuring an SMS provider.
+SMS_ENABLED = False
 # SMS (Twilio). Use an E.164 sender number, e.g. +1... or your approved sender.
 TWILIO_ACCOUNT_SID = ""
 TWILIO_AUTH_TOKEN = ""
