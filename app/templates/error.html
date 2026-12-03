@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>{{ code }} · {{ heading }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn block" href="{{ url_for('main.index') }}">Go to AttendX</a>
+</section>
+{% endblock %}
