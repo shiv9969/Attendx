@@ -19,11 +19,11 @@ QR_SESSION_EXPIRY_SECONDS = 300
 PUBLIC_BASE_URL = ""                  # e.g. https://attendx.example.com
 
 # Email (SMTP). Gmail: smtp.gmail.com, port 587, TLS=True, SSL=False.
-MAIL_SERVER = ""
+MAIL_SERVER = "smtp.gmail.com"
 MAIL_PORT = 587
-MAIL_USERNAME = ""
-MAIL_PASSWORD = ""                     # Gmail App Password, not your normal password
-MAIL_DEFAULT_SENDER = ""
+MAIL_USERNAME = "shivamnavinmishra5678@gmail.com"
+MAIL_PASSWORD = "roft ppgu fdfi vkqj"                     # Gmail App Password, not your normal password
+MAIL_DEFAULT_SENDER = "shivamnavinmishra5678@gmail.com"
 MAIL_USE_TLS = True
 MAIL_USE_SSL = False
 
