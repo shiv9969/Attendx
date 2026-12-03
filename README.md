@@ -37,6 +37,17 @@ Termux: `pkg install python`, then run the same commands. Use it for testing onl
 5. The teacher starts a session on a subject and shows the QR code. Students scan it, confirm, and see the result.
 6. Teachers and college admins download attendance as CSV.
 
+## Email and SMS notifications
+
+Email uses SMTP and SMS uses Twilio. Configure these values in `info.py`:
+- `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`
+- `MAIL_USE_TLS` / `MAIL_USE_SSL` (enable only the mode supported by your SMTP host)
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`
+
+For Gmail, use `smtp.gmail.com`, port `587`, TLS enabled, and a Google App Password (not your regular Gmail password). Never commit real credentials to a public repository. SMS recipients are entered in international E.164 format (for example `+919876543210`) when a college admin adds a roster member. Twilio must be active and permitted to send to the destination country.
+
+When configured, AttendX sends email/SMS account notifications, college status updates and attendance confirmations. Password-reset links are sent by email and expire after one hour. If a provider is not configured, its delivery is skipped and logged; the rest of the application continues working.
+
 ## Production
 
 Update these settings directly in `info.py`:
